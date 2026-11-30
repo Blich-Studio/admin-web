@@ -17,6 +17,7 @@ const form = reactive({
   status: 'draft' as 'draft' | 'published' | 'archived',
   tags: [] as string[],
   projectId: null as string | null,
+  categoryId: null as string | null,
 })
 
 const errors = ref<Record<string, string>>({})
@@ -78,6 +79,10 @@ const validate = (): boolean => {
 // Save article
 const saveArticle = async (publish = false) => {
   if (isSaving.value || !validate()) return
+  if ((publish || form.status === 'published') && !form.categoryId) {
+    saveMessage.value = { type: 'error', text: 'Choose a primary category before publishing.' }
+    return
+  }
 
   isSaving.value = true
   saveMessage.value = null
@@ -268,6 +273,7 @@ const saveArticle = async (publish = false) => {
             <h3>Linked Project</h3>
           </div>
           <div class="admin-card__body">
+            <CategorySelector v-model="form.categoryId" />
             <ProjectSelector v-model="form.projectId" />
           </div>
         </div>

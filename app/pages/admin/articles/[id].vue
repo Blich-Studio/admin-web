@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { useEditorState } from '~/composables/useEditorState'
+import { useAuthStore } from '~/stores/auth'
 import { useArticlesStore } from '~/stores/articles'
 import type { Tag } from '~/types/api'
 definePageMeta({ key: route => route.path })
 
+const auth = useAuthStore()
 const route = useRoute()
 const router = useRouter()
 const articlesStore = useArticlesStore()
@@ -21,6 +23,7 @@ const form = reactive({
   featured: false,
   tags: [] as string[],
   projectId: null as string | null,
+  categoryId: null as string | null,
 })
 
 const errors = ref<Record<string, string>>({})
@@ -45,6 +48,7 @@ const loadArticle = async () => {
     form.featured = article.featured ?? false
     form.tags = (article.tags ?? []).map((t: Tag) => t.name)
     form.projectId = article.projectId ?? null
+    form.categoryId = article.categoryId ?? null
     markLoaded()
   } catch (error) {
     loadError.value = error instanceof Error ? error.message : 'Unable to load this article. Please try again.'
@@ -83,6 +87,10 @@ const validate = (): boolean => {
 // Save article
 const saveArticle = async (publish = false) => {
   if (isSaving.value || isDeleting.value || !validate()) return
+  if ((publish || form.status === 'published') && !form.categoryId) {
+    saveMessage.value = { type: 'error', text: 'Choose a primary category before publishing.' }
+    return
+  }
 
   isSaving.value = true
   saveMessage.value = null
@@ -153,6 +161,9 @@ const deleteArticle = async () => {
           <h1 class="page-header__title">Edit Article</h1>
         </div>
         <div class="page-header__actions">
+        <NuxtLink v-if="auth.isAdmin" :to="{ path: '/admin/editorial', query: { kind: 'articles', id: articleId } }" class="btn btn--secondary">
+          Editorial metadata
+        </NuxtLink>
           <button
             class="btn btn--ghost"
             style="color: #ef4444;"
@@ -289,7 +300,7 @@ const deleteArticle = async () => {
                   type="checkbox"
                   style="cursor: pointer; width: 18px; height: 18px;"
                 >
-                <span>Show in "From the Studio" section</span>
+                <span>Feature in the Workshop and on the homepage</span>
               </label>
             </div>
           </div>
@@ -320,7 +331,8 @@ const deleteArticle = async () => {
               <h3>Linked Project</h3>
             </div>
             <div class="admin-card__body">
-              <ProjectSelector v-model="form.projectId" />
+              <CategorySelector v-model="form.categoryId" />
+            <ProjectSelector v-model="form.projectId" />
             </div>
           </div>
         </div>

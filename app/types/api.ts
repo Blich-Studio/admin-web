@@ -49,6 +49,7 @@ export interface ArticleListItem {
   tags: Tag[]
   likesCount?: number
   viewsCount?: number
+  categoryId?: string | null
   projectId?: string | null
   publishedAt?: string | null
   createdAt: string
@@ -69,12 +70,13 @@ export interface CreateArticleDto {
   status?: 'draft' | 'published' | 'archived'
   featured?: boolean
   tags?: string[]
+  categoryId?: string | null
   projectId?: string | null
 }
 
 export type UpdateArticleDto = Partial<CreateArticleDto>
 
-export type ProjectType = 'game' | 'engine' | 'tool' | 'animation' | 'artwork' | 'other'
+export type ProjectType = 'game' | 'engine' | 'tool' | 'animation' | 'artwork' | 'other' | 'experiment' | 'prototype' | 'challenge'
 export type ProjectChannel = 'sound' | 'motion' | 'play'
 export type ProjectPlatform =
   | 'soundcloud'

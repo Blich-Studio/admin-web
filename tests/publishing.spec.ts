@@ -8,7 +8,8 @@ import ProjectEditor from '../app/pages/admin/projects/[id].vue'
 const stores = vi.hoisted(() => ({ articles: { fetchArticle: vi.fn(), updateArticle: vi.fn() }, projects: { fetchProject: vi.fn(), updateProject: vi.fn() } }))
 vi.mock('~/stores/articles', () => ({ useArticlesStore: () => stores.articles }))
 vi.mock('~/stores/projects', () => ({ useProjectsStore: () => stores.projects }))
-const draft = { title: 'Test game', slug: 'test-game', perex: 'Summary', content: 'Article body', description: 'Game description', type: 'game', status: 'draft', tags: [] }
+vi.mock('~/stores/auth', () => ({ useAuthStore: () => ({ isAdmin: false }) }))
+const draft = { title: 'Test game', slug: 'test-game', perex: 'Summary', content: 'Article body', description: 'Game description', type: 'game', status: 'draft', categoryId: 'test-category', tags: [] }
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -26,7 +27,7 @@ for (const [name, component, save] of [
   ['project', ProjectEditor, stores.projects.updateProject],
 ] as const) {
   describe(`${name} publishing`, () => {
-    const mount = () => shallowMount(component, { global: { stubs: ['NuxtLink', 'Icon', 'MarkdownEditor', 'ImageUpload', 'TagInput', 'TagSelector', 'ProjectSelector', 'GalleryUpload', 'EditorSaveStatus'] } })
+    const mount = () => shallowMount(component, { global: { stubs: ['NuxtLink', 'Icon', 'MarkdownEditor', 'ImageUpload', 'TagInput', 'TagSelector', 'ProjectSelector', 'CategorySelector', 'GalleryUpload', 'EditorSaveStatus'] } })
     it('keeps published status when the editor saves again', async () => {
       const wrapper = mount()
       try {

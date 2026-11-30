@@ -11,7 +11,7 @@ const projectsStore = useProjectsStore()
 const form = reactive({
   title: '',
   slug: '',
-  type: 'other' as 'game' | 'engine' | 'tool' | 'animation' | 'artwork' | 'other',
+  type: 'other' as 'game' | 'engine' | 'tool' | 'animation' | 'artwork' | 'other' | 'experiment' | 'prototype' | 'challenge',
   shortDescription: '' as string | null,
   description: '',
   coverImageUrl: null as string | null,
@@ -38,6 +38,9 @@ const projectTypes = [
   { value: 'animation', label: 'Animation' },
   { value: 'artwork', label: 'Artwork' },
   { value: 'other', label: 'Other' },
+  { value: 'experiment', label: 'Experiment' },
+  { value: 'prototype', label: 'Prototype' },
+  { value: 'challenge', label: 'Challenge' },
 ]
 
 const projectChannels: { value: ProjectChannel; label: string }[] = [
