@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { useEditorState } from '~/composables/useEditorState'
+import { useAuthStore } from '~/stores/auth'
 import { useProjectsStore } from '~/stores/projects'
 import type { ProjectChannel, ProjectLicense, ProjectPlatform, Tag } from '~/types/api'
 definePageMeta({ key: route => route.path })
 
+const auth = useAuthStore()
 const route = useRoute()
 const router = useRouter()
 const projectsStore = useProjectsStore()
@@ -14,7 +16,7 @@ const projectId = computed(() => route.params.id as string)
 const form = reactive({
   title: '',
   slug: '',
-  type: 'other' as 'game' | 'engine' | 'tool' | 'animation' | 'artwork' | 'other',
+  type: 'other' as 'game' | 'engine' | 'tool' | 'animation' | 'artwork' | 'other' | 'experiment' | 'prototype' | 'challenge',
   shortDescription: '' as string | null,
   description: '',
   coverImageUrl: null as string | null,
@@ -41,6 +43,9 @@ const projectTypes = [
   { value: 'animation', label: 'Animation' },
   { value: 'artwork', label: 'Artwork' },
   { value: 'other', label: 'Other' },
+  { value: 'experiment', label: 'Experiment' },
+  { value: 'prototype', label: 'Prototype' },
+  { value: 'challenge', label: 'Challenge' },
 ]
 
 const projectChannels: { value: ProjectChannel; label: string }[] = [
@@ -91,7 +96,7 @@ const loadProject = async () => {
     const project = await projectsStore.fetchProject(projectId.value)
     form.title = project.title ?? ''
     form.slug = project.slug ?? ''
-    form.type = (project.type ?? 'other') as 'game' | 'engine' | 'tool' | 'animation' | 'artwork' | 'other'
+    form.type = (project.type ?? 'other') as 'game' | 'engine' | 'tool' | 'animation' | 'artwork' | 'other' | 'experiment' | 'prototype' | 'challenge'
     form.shortDescription = project.shortDescription ?? ''
     form.description = project.description ?? ''
     form.coverImageUrl = project.coverImageUrl ?? null
@@ -247,6 +252,9 @@ const deleteProject = async () => {
           <h1 class="page-header__title">Edit Project</h1>
         </div>
         <div class="page-header__actions">
+        <NuxtLink v-if="auth.isAdmin" :to="{ path: '/admin/editorial', query: { kind: 'projects', id: projectId } }" class="btn btn--secondary">
+          Editorial metadata
+        </NuxtLink>
           <button
             class="btn btn--ghost"
             style="color: #ef4444;"

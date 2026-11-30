@@ -42,6 +42,7 @@ for (const [kind, component, create] of [
           'ImageUpload',
           'TagSelector',
           'ProjectSelector',
+          'CategorySelector',
           'GalleryUpload',
           'EditorSaveStatus',
         ],

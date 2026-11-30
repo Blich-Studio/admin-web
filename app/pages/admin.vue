@@ -49,6 +49,8 @@ const navSections = computed(() => {
       items: [
         { label: 'Users', icon: 'lucide:users', to: '/admin/users' },
         { label: 'Activity', icon: 'lucide:activity', to: '/admin/activity' },
+        { label: 'Editorial content', icon: 'lucide:book-open', to: '/admin/editorial' },
+        { label: 'Comments', icon: 'lucide:messages-square', to: '/admin/comments' },
       ],
     })
   }
