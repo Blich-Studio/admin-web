@@ -154,8 +154,9 @@ onMounted(load)
 </script>
 
 <template>
+  <div class="admin-content">
   <section class="editorial-admin">
-    <h1>Editorial content</h1>
+    <div class="page-header"><h1 class="page-header__title">Editorial content</h1></div>
     <label>Content type
       <select v-model="kind" class="form-select" :disabled="busy">
         <option v-for="(definition, key) in definitions" :key="key" :value="key">{{ definition.label }}</option>
@@ -189,6 +190,7 @@ onMounted(load)
       <button class="btn btn--primary" :disabled="busy">Save</button>
     </form>
   </section>
+  </div>
 </template>
 <style scoped>
 .editorial-admin { display: grid; gap: 1rem; max-width: 48rem; }
