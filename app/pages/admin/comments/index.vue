@@ -17,7 +17,10 @@ interface ModeratedComment {
 
 const api = useApi()
 const authStore = useAuthStore()
-const status = ref<CommentStatus>('pending')
+// Reader comments are published at once, so the page opens on every status:
+// the newest comments are then what an admin sees first.
+const status = ref<CommentStatus | 'all'>('all')
+const statusLabel: Record<CommentStatus, string> = { pending: 'Pending', approved: 'Approved', rejected: 'Rejected', spam: 'Spam' }
 const page = ref(1)
 const data = ref<{ data: ModeratedComment[]; meta: { hasNext: boolean; total: number } }>()
 const error = ref('')
@@ -28,7 +31,11 @@ async function load() {
   busy.value = true
   error.value = ''
   try {
-    data.value = await api.get('/comments/moderation', { status: status.value, page: page.value, limit: 20 })
+    data.value = await api.get('/comments/moderation', {
+      ...(status.value === 'all' ? {} : { status: status.value }),
+      page: page.value,
+      limit: 20,
+    })
   } catch (cause) {
     error.value = cause instanceof Error ? cause.message : 'Comments could not be loaded.'
   } finally {
@@ -39,8 +46,8 @@ async function moderate(id: string, decision: CommentStatus) {
   busy.value = true
   try {
     await api.put('/comments/' + id, { status: decision })
-    // The last row of a later page was moved out: step back so the page is not empty.
-    if (data.value?.data.length === 1 && page.value > 1) page.value -= 1
+    // The last row of a later page was moved out of this status: step back so the page is not empty.
+    if (status.value !== 'all' && data.value?.data.length === 1 && page.value > 1) page.value -= 1
     await load()
   } catch (cause) {
     error.value = cause instanceof Error ? cause.message : 'Moderation could not be saved.'
@@ -58,14 +65,15 @@ onMounted(async () => {
 })
 </script>
 <template>
+  <div class="admin-content">
   <section v-if="authStore.isAdmin" class="moderation">
-    <h1>Comments</h1>
+    <div class="page-header"><h1 class="page-header__title">Comments</h1></div>
     <label>Status <select v-model="status" class="form-select" :disabled="busy">
-      <option value="pending">Pending</option><option value="approved">Approved</option>
+      <option value="all">All</option><option value="pending">Pending</option><option value="approved">Approved</option>
       <option value="rejected">Rejected</option><option value="spam">Spam</option>
     </select></label>
     <p v-if="error" role="alert">{{ error }}</p>
-    <p v-else-if="!busy && !data?.data.length">No comments in this queue.</p>
+    <p v-else-if="!busy && !data?.data.length">{{ status === 'all' ? 'No comments yet.' : 'No comments with this status.' }}</p>
     <article v-for="entry in data?.data" :key="entry.id">
       <header class="author">
         <span class="author__avatar" aria-hidden="true">
@@ -75,15 +83,16 @@ onMounted(async () => {
         <h2>{{ entry.author.displayName }}</h2>
         <span :class="['kind', 'kind--' + commentAuthorLabel(entry.author).toLowerCase()]">{{ commentAuthorLabel(entry.author) }}</span>
         <span v-if="entry.parentId" class="kind kind--reply">Reply</span>
+        <span v-if="status === 'all'" :class="['kind', 'kind--status', 'kind--' + entry.status]">{{ statusLabel[entry.status] }}</span>
       </header>
       <time :datetime="entry.createdAt">{{ new Date(entry.createdAt).toLocaleString() }}</time>
       <NuxtLink v-if="entry.articleId" :to="'/admin/articles/' + entry.articleId">Article</NuxtLink>
       <NuxtLink v-else-if="entry.projectId" :to="'/admin/projects/' + entry.projectId">Project</NuxtLink>
       <p>{{ entry.content }}</p>
       <div class="actions">
-        <button v-if="status !== 'approved'" class="btn btn--primary" :disabled="busy" @click="moderate(entry.id, 'approved')">Approve</button>
-        <button v-if="status !== 'rejected'" class="btn btn--secondary" :disabled="busy" @click="moderate(entry.id, 'rejected')">Reject</button>
-        <button v-if="status !== 'spam'" class="btn btn--secondary" :disabled="busy" @click="moderate(entry.id, 'spam')">Mark as spam</button>
+        <button v-if="entry.status !== 'approved'" class="btn btn--primary" :disabled="busy" @click="moderate(entry.id, 'approved')">Approve</button>
+        <button v-if="entry.status !== 'rejected'" class="btn btn--secondary" :disabled="busy" @click="moderate(entry.id, 'rejected')">Reject</button>
+        <button v-if="entry.status !== 'spam'" class="btn btn--secondary" :disabled="busy" @click="moderate(entry.id, 'spam')">Mark as spam</button>
       </div>
     </article>
     <nav v-if="page > 1 || data?.meta.hasNext" aria-label="Moderation pages" class="actions">
@@ -91,6 +100,7 @@ onMounted(async () => {
       <button v-if="data?.meta.hasNext" class="btn btn--secondary" :disabled="busy" @click="page++; load()">Next</button>
     </nav>
   </section>
+  </div>
 </template>
 <style scoped>
 .moderation { display: grid; gap: 1rem; max-width: 48rem; }
@@ -104,5 +114,7 @@ article a { margin-inline-start: .5rem; }
 .kind { border: 1px solid; border-radius: 9999px; padding: .125rem .625rem; font-size: .75rem; font-weight: 500; }
 .kind--staff { font-weight: 700; }
 .kind--reply { border-style: dashed; }
+.kind--status { border-radius: .25rem; }
+.kind--rejected, .kind--spam { text-decoration: line-through; }
 .actions { display: flex; flex-wrap: wrap; gap: .5rem; }
 </style>

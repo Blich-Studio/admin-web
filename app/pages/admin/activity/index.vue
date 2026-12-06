@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useActivityStore, type ActivityType, type RecentComment } from '~/stores/activity'
 import { useAuthStore } from '~/stores/auth'
+import { commentAuthorAvatar, commentAuthorInitial } from '~/utils/comment-author'
 
 const activityStore = useActivityStore()
 const authStore = useAuthStore()
@@ -202,11 +203,13 @@ const getCommentStatusClass = (status: RecentComment['status']) => {
             >
               <div class="comment-item__avatar">
                 <img
-                  v-if="comment.user.avatarUrl"
-                  :src="comment.user.avatarUrl"
-                  :alt="comment.user.displayName"
+                  v-if="commentAuthorAvatar(comment.user)"
+                  :src="commentAuthorAvatar(comment.user) ?? undefined"
+                  alt=""
+                  referrerpolicy="no-referrer"
+                  loading="lazy"
                 >
-                <span v-else>{{ comment.user.displayName.charAt(0).toUpperCase() }}</span>
+                <span v-else>{{ commentAuthorInitial(comment.user.displayName) }}</span>
               </div>
               <div class="comment-item__content">
                 <div class="comment-item__header">
